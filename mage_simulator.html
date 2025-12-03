@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Arcane Legends – Mage Damage Simulator</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      background: #050816;
+      color: #e5e7eb;
+    }
+    .app {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+    h1 {
+      font-size: 24px;
+      margin-bottom: 4px;
+    }
+    .subtitle {
+      font-size: 12px;
+      opacity: 0.7;
+      margin-bottom: 16px;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 900px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+    }
+    .card {
+      background: rgba(15, 23, 42, 0.96);
+      border-radius: 16px;
+      padding: 12px 14px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+      border: 1px solid #1f2937;
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .card-title {
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .badge {
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: rgba(59, 130, 246, 0.2);
+      border: 1px solid rgba(59, 130, 246, 0.6);
+      color: #bfdbfe;
+    }
+    .slots-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+    }
+    .slot-card {
+      background: rgba(15, 23, 42, 0.8);
+      border-radius: 12px;
+      padding: 8px;
+      border: 1px solid #111827;
+    }
+    .slot-title {
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    select {
+      width: 100%;
+      padding: 4px 6px;
+      border-radius: 8px;
+      border: 1px solid #374151;
+      background: #020617;
+      color: #e5e7eb;
+      font-size: 11px;
+      margin-bottom: 4px;
+    }
+    select:focus {
+      outline: none;
+      border-color: #60a5fa;
+      box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.6);
+    }
+    label {
+      display: block;
+      font-size: 10px;
+      opacity: 0.8;
+      margin-top: 2px;
+      margin-bottom: 1px;
+    }
+    .small-text {
+      font-size: 10px;
+      opacity: 0.7;
+    }
+    .stats-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+    }
+    .stats-table th,
+    .stats-table td {
+      padding: 3px 4px;
+      text-align: right;
+    }
+    .stats-table th {
+      font-weight: 500;
+      opacity: 0.8;
+    }
+    .stats-table tr:nth-child(odd) {
+      background: rgba(15, 23, 42, 0.8);
+    }
+    .stats-table tr:nth-child(even) {
+      background: rgba(15, 23, 42, 0.4);
+    }
+    .stats-table td.label {
+      text-align: left;
+      opacity: 0.85;
+    }
+    .stat-positive {
+      color: #4ade80;
+    }
+    .stat-negative {
+      color: #f97373;
+    }
+    .meters {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .meter-row {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .meter-label {
+      font-size: 11px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .meter-bar {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: #020617;
+      overflow: hidden;
+      border: 1px solid #1f2937;
+    }
+    .meter-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #f97316, #facc15, #22c55e);
+      width: 0%;
+      transition: width 0.2s ease-out;
+    }
+    .score-highlight {
+      font-size: 22px;
+      font-weight: 700;
+      text-align: right;
+      margin-top: 6px;
+      color: #facc15;
+    }
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 4px;
+    }
+    .pill {
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      border: 1px solid #374151;
+      background: rgba(15, 23, 42, 0.7);
+    }
+    .pill span {
+      opacity: 0.7;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1>Arcane Legends – Mage Damage Simulator</h1>
+    <div class="subtitle">
+      8 gear slotu, Excel’deki tüm item, gem ve enhancement'ları kullanır.
+      Statlar toplanır; tahmini DPS ve Boss/Elite DPS hesaplanır.
+    </div>
+
+    <div class="layout">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Gear &amp; Build</div>
+          <div class="badge">Mage • Live Excel Data</div>
+        </div>
+        <div class="slots-grid" id="slots-container"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Total Stats &amp; DPS</div>
+          <div class="small-text" id="build-summary">No items selected</div>
+        </div>
+
+        <table class="stats-table" id="stats-table"></table>
+
+        <div class="pill-row" id="aux-tags"></div>
+
+        <div class="meters">
+          <div class="meter-row">
+            <div class="meter-label">
+              <span>Effective Normal DPS</span>
+              <span id="normal-dps-label">0</span>
+            </div>
+            <div class="meter-bar">
+              <div class="meter-fill" id="normal-dps-bar"></div>
+            </div>
+          </div>
+          <div class="meter-row">
+            <div class="meter-label">
+              <span>Boss DPS</span>
+              <span id="boss-dps-label">0</span>
+            </div>
+            <div class="meter-bar">
+              <div class="meter-fill" id="boss-dps-bar"></div>
+            </div>
+          </div>
+          <div class="meter-row">
+            <div class="meter-label">
+              <span>Elite DPS</span>
+              <span id="elite-dps-label">0</span>
+            </div>
+            <div class="meter-bar">
+              <div class="meter-fill" id="elite-dps-bar"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="score-highlight" id="score-highlight">
+          Score: 0
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Önce Excel'den ürettiğimiz data dosyası -->
+  <script src="al_data.js"></script>
+
+  <!-- Sonra simülatör kodu -->
+  <script>
+    const SLOTS = [
+      { id: "weapon", label: "Weapon" },
+      { id: "helmet", label: "Helmet" },
+      { id: "armor", label: "Armor" },
+      { id: "belt", label: "Belt" },
+      { id: "ring", label: "Ring" },
+      { id: "amulet", label: "Amulet" },
+      { id: "artifact", label: "Artifact" },
+      { id: "bracelet", label: "Bracelet" },
+    ];
+
+    const STAT_FIELDS = [
+      { key: "INT", label: "INT" },
+      { key: "INTPercent", label: "% INT" },
+      { key: "Damage", label: "Damage (DPS)" },
+      { key: "SolarDamageFlat", label: "Solar Flat Dmg" },
+      { key: "Armor", label: "Armor" },
+      { key: "Health", label: "Health" },
+      { key: "Mana", label: "Mana" },
+      { key: "CritPct", label: "% Crit" },
+      { key: "CritDamagePct", label: "% Crit Dmg" },
+      { key: "BossDamagePct", label: "% Boss Dmg" },
+      { key: "EliteDamagePct", label: "% Elite Dmg" },
+      { key: "CosmicDamagePct", label: "% Cosmic Dmg" },
+      { key: "NatureDamagePct", label: "% Nature Dmg" },
+      { key: "ShadowDamagePct", label: "% Shadow Dmg" },
+      { key: "MovementSpeedPct", label: "% Move Speed" },
+      { key: "MitigationPct", label: "% Mitigation" },
+      { key: "SolarResistPct", label: "% Solar Resist" },
+      { key: "HastePct", label: "% Haste" },
+    ];
+
+    const state = {
+      itemsBySlot: {},
+      gemsBySlot: {},
+      enhBySlot: {},
+    };
+
+    function slotToEnhGroup(slotId) {
+      switch (slotId) {
+        case "weapon": return "weapon";
+        case "artifact": return "artifact";
+        case "belt":
+        case "ring":
+        case "amulet":
+        case "bracelet":
+          return "belt_ring_amu_brace";
+        case "helmet":
+        case "armor":
+        default:
+          return "helmet_armor";
+      }
+    }
+
+    function itemsForSlot(slotId) {
+      return ITEMS.filter(it => it.slot === slotId);
+    }
+
+    function findItem(id) {
+      return ITEMS.find(it => it.id === id);
+    }
+
+    function findGem(id) {
+      return GEMS.find(g => g.id === id);
+    }
+
+    function enhForSlot(slotId) {
+      const group = slotToEnhGroup(slotId);
+      return ENHANCEMENTS.filter(e => e.slotGroup === group);
+    }
+
+    function findEnh(id) {
+      return ENHANCEMENTS.find(e => e.id === id);
+    }
+
+    function cloneEmptyStats() {
+      const obj = {};
+      STAT_FIELDS.forEach(f => obj[f.key] = 0);
+      return obj;
+    }
+
+    function mergeStats(base, add) {
+      if (!add) return base;
+      for (const key in add) {
+        if (!Object.prototype.hasOwnProperty.call(base, key)) {
+          base[key] = 0;
+        }
+        base[key] += add[key];
+      }
+      return base;
+    }
+
+    function applyPercentINT(total) {
+      const p = total.INTPercent || 0;
+      if (p !== 0) {
+        const extra = Math.round((total.INT || 0) * (p / 100));
+        total.INT += extra;
+      }
+      return total;
+    }
+
+    function formatNumber(n) {
+      if (!n || isNaN(n)) return "0";
+      if (Math.abs(n) >= 1_000_000) return (n / 1_000_000).toFixed(2) + "M";
+      if (Math.abs(n) >= 1_000) return (n / 1_000).toFixed(1) + "k";
+      return Math.round(n).toString();
+    }
+
+    function calcDps(total) {
+      const dmgBase = total.Damage || 0;
+      const solarFlat = total.SolarDamageFlat || 0;
+
+      const dmg = dmgBase + solarFlat;
+
+      const critPct = (total.CritPct || 0) / 100;
+      const critDmgMult = (total.CritDamagePct || 0) / 100;
+
+      let normal = dmg * (1 + critPct * critDmgMult);
+
+      const bossMult = 1 + (total.BossDamagePct || 0) / 100;
+      const eliteMult = 1 + (total.EliteDamagePct || 0) / 100;
+      const cosmicMult = 1 + (total.CosmicDamagePct || 0) / 100;
+      const natureMult = 1 + (total.NatureDamagePct || 0) / 100;
+      const shadowMult = 1 + (total.ShadowDamagePct || 0) / 100;
+
+      const elementMult = cosmicMult * natureMult * shadowMult;
+
+      const boss = normal * bossMult * elementMult;
+      const elite = normal * eliteMult * elementMult;
+
+      return { normal, boss, elite };
+    }
+
+    function renderSlots() {
+      const container = document.getElementById("slots-container");
+      container.innerHTML = "";
+
+      SLOTS.forEach(slot => {
+        const card = document.createElement("div");
+        card.className = "slot-card";
+
+        const title = document.createElement("div");
+        title.className = "slot-title";
+        title.innerHTML = `<span>${slot.label}</span><span class="small-text">${slot.id}</span>`;
+        card.appendChild(title);
+
+        // ITEM
+        const itemLabel = document.createElement("label");
+        itemLabel.textContent = "Item";
+        card.appendChild(itemLabel);
+
+        const itemSelect = document.createElement("select");
+        const emptyOpt = document.createElement("option");
+        emptyOpt.value = "";
+        emptyOpt.textContent = "(none)";
+        itemSelect.appendChild(emptyOpt);
+
+        const slotItems = itemsForSlot(slot.id);
+        slotItems.forEach(it => {
+          const opt = document.createElement("option");
+          opt.value = it.id;
+          opt.textContent = it.name;
+          itemSelect.appendChild(opt);
+        });
+
+        itemSelect.addEventListener("change", (e) => {
+          const itemId = e.target.value || null;
+          state.itemsBySlot[slot.id] = itemId;
+
+          const item = itemId ? findItem(itemId) : null;
+          const gemCount = item ? (item.gemSlots || 0) : 0;
+          const enhCount = item ? (item.enhancementSlots || 0) : 0;
+
+          state.gemsBySlot[slot.id] = Array(gemCount).fill("");
+          state.enhBySlot[slot.id] = Array(enhCount).fill("");
+
+          renderSlots();
+          recalc();
+        });
+
+        if (state.itemsBySlot[slot.id]) {
+          itemSelect.value = state.itemsBySlot[slot.id];
+        }
+
+        card.appendChild(itemSelect);
+
+        const selectedItem = state.itemsBySlot[slot.id]
+          ? findItem(state.itemsBySlot[slot.id])
+          : null;
+
+        if (selectedItem) {
+          const gemCount = selectedItem.gemSlots || 0;
+          const enhCount = selectedItem.enhancementSlots || 0;
+
+          if (gemCount > 0) {
+            const gl = document.createElement("label");
+            gl.textContent = `Gems (${gemCount})`;
+            card.appendChild(gl);
+
+            for (let i = 0; i < gemCount; i++) {
+              const gemSelect = document.createElement("select");
+              const emptyG = document.createElement("option");
+              emptyG.value = "";
+              emptyG.textContent = `(Gem ${i + 1})`;
+              gemSelect.appendChild(emptyG);
+
+              GEMS.forEach(g => {
+                const opt = document.createElement("option");
+                opt.value = g.id;
+                opt.textContent = g.name;
+                gemSelect.appendChild(opt);
+              });
+
+              gemSelect.addEventListener("change", (e) => {
+                const gemId = e.target.value || "";
+                if (!state.gemsBySlot[slot.id]) state.gemsBySlot[slot.id] = [];
+                state.gemsBySlot[slot.id][i] = gemId;
+                recalc();
+              });
+
+              if (state.gemsBySlot[slot.id] && state.gemsBySlot[slot.id][i]) {
+                gemSelect.value = state.gemsBySlot[slot.id][i];
+              }
+
+              card.appendChild(gemSelect);
+            }
+          }
+
+          if (enhCount > 0) {
+            const el = document.createElement("label");
+            el.textContent = `Enhancements (${enhCount})`;
+            card.appendChild(el);
+
+            const eligibleEnh = enhForSlot(slot.id);
+
+            for (let i = 0; i < enhCount; i++) {
+              const enhSelect = document.createElement("select");
+              const emptyE = document.createElement("option");
+              emptyE.value = "";
+              emptyE.textContent = `(Enh ${i + 1})`;
+              enhSelect.appendChild(emptyE);
+
+              eligibleEnh.forEach(eh => {
+                const opt = document.createElement("option");
+                opt.value = eh.id;
+                opt.textContent = eh.name;
+                enhSelect.appendChild(opt);
+              });
+
+              enhSelect.addEventListener("change", (e) => {
+                const enhId = e.target.value || "";
+                if (!state.enhBySlot[slot.id]) state.enhBySlot[slot.id] = [];
+                state.enhBySlot[slot.id][i] = enhId;
+                recalc();
+              });
+
+              if (state.enhBySlot[slot.id] && state.enhBySlot[slot.id][i]) {
+                enhSelect.value = state.enhBySlot[slot.id][i];
+              }
+
+              card.appendChild(enhSelect);
+            }
+          }
+        } else {
+          state.gemsBySlot[slot.id] = [];
+          state.enhBySlot[slot.id] = [];
+        }
+
+        container.appendChild(card);
+      });
+    }
+
+    function recalc() {
+      let total = cloneEmptyStats();
+
+      SLOTS.forEach(slot => {
+        const itemId = state.itemsBySlot[slot.id];
+        if (!itemId) return;
+        const item = findItem(itemId);
+        if (!item) return;
+
+        mergeStats(total, item.stats);
+
+        const gemIds = state.gemsBySlot[slot.id] || [];
+        gemIds.forEach(gId => {
+          if (!gId) return;
+          const g = findGem(gId);
+          if (g) mergeStats(total, g.stats);
+        });
+
+        const enhIds = state.enhBySlot[slot.id] || [];
+        enhIds.forEach(eId => {
+          if (!eId) return;
+          const enh = findEnh(eId);
+          if (enh) mergeStats(total, enh.stats);
+        });
+      });
+
+      applyPercentINT(total);
+      renderStats(total);
+      renderDps(total);
+    }
+
+    function renderStats(total) {
+      const table = document.getElementById("stats-table");
+      table.innerHTML = "";
+
+      STAT_FIELDS.forEach(f => {
+        const val = total[f.key] || 0;
+        if (!val) return;
+        const tr = document.createElement("tr");
+
+        const tdL = document.createElement("td");
+        tdL.className = "label";
+        tdL.textContent = f.label;
+        tr.appendChild(tdL);
+
+        const tdV = document.createElement("td");
+        const isPercent = f.label.includes("%");
+        tdV.textContent = isPercent ? val.toFixed(1) + "%" : formatNumber(val);
+        tdV.className = val >= 0 ? "stat-positive" : "stat-negative";
+        tr.appendChild(tdV);
+
+        table.appendChild(tr);
+      });
+
+      const summary = document.getElementById("build-summary");
+      const selected = Object.values(state.itemsBySlot).filter(Boolean).length;
+      summary.textContent = selected === 0
+        ? "No items selected"
+        : `${selected} / ${SLOTS.length} slots filled`;
+
+      const aux = document.getElementById("aux-tags");
+      aux.innerHTML = "";
+
+      const makePill = (label, text) => {
+        const p = document.createElement("div");
+        p.className = "pill";
+        p.innerHTML = `<span>${label}:</span> ${text}`;
+        aux.appendChild(p);
+      };
+
+      makePill("INT", formatNumber(total.INT || 0));
+      makePill(
+        "Crit",
+        `${(total.CritPct || 0).toFixed(1)}% / CD ${(total.CritDamagePct || 0).toFixed(1)}%`
+      );
+      makePill(
+        "Boss/Elite",
+        `${(total.BossDamagePct || 0).toFixed(1)}% / ${(total.EliteDamagePct || 0).toFixed(1)}%`
+      );
+
+      if ((total.SolarDamageFlat || 0) !== 0) {
+        makePill("SolarFlat", formatNumber(total.SolarDamageFlat));
+      }
+      if ((total.CosmicDamagePct || 0) !== 0) {
+        makePill("Cosmic", `${(total.CosmicDamagePct || 0).toFixed(1)}%`);
+      }
+      if ((total.NatureDamagePct || 0) !== 0) {
+        makePill("Nature", `${(total.NatureDamagePct || 0).toFixed(1)}%`);
+      }
+      if ((total.ShadowDamagePct || 0) !== 0) {
+        makePill("Shadow", `${(total.ShadowDamagePct || 0).toFixed(1)}%`);
+      }
+    }
+
+    function renderDps(total) {
+      const { normal, boss, elite } = calcDps(total);
+      const maxVal = Math.max(normal, boss, elite, 1);
+
+      const normPct = (normal / maxVal) * 100;
+      const bossPct = (boss / maxVal) * 100;
+      const elitePct = (elite / maxVal) * 100;
+
+      document.getElementById("normal-dps-label").textContent = formatNumber(normal);
+      document.getElementById("boss-dps-label").textContent = formatNumber(boss);
+      document.getElementById("elite-dps-label").textContent = formatNumber(elite);
+
+      document.getElementById("normal-dps-bar").style.width = normPct.toFixed(1) + "%";
+      document.getElementById("boss-dps-bar").style.width = bossPct.toFixed(1) + "%";
+      document.getElementById("elite-dps-bar").style.width = elitePct.toFixed(1) + "%";
+
+      const score = elite;
+      document.getElementById("score-highlight").textContent =
+        "Score: " + formatNumber(score);
+    }
+
+    renderSlots();
+    recalc();
+  </script>
+</body>
+</html>
